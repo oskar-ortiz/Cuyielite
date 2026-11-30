@@ -1,0 +1,35 @@
+flowchart TB
+    subgraph phone["Teléfono Android"]
+      main["CuyiElite principal<br/>co.ucc.cuyielite"]
+      lab["Piloto aislado<br/>co.ucc.cuyielite.lab"]
+      ensayo["CuyiElite Ensayo<br/>co.ucc.cuyielite.ensayo"]
+      local[("SQLite y Keystore propios<br/>de cada paquete")]
+      main --> local
+      lab --> local
+      ensayo --> local
+    end
+    subgraph laptop["Portátil de demostración"]
+      win["CuyiElite Windows<br/>Perfil principal o Ensayo separado"]
+      sqlite[("SQLite + safeStorage Windows")]
+      adb["ADB autorizado por RSA<br/>reverse tcp:8000 tcp:8000"]
+      api["Uvicorn + FastAPI<br/>127.0.0.1:8000<br/>/health para comprobar disponibilidad"]
+      scripts["Control de inicio y parada<br/>piloto-local.ps1 / controlador privado Ensayo"]
+      files["Recursos privados locales<br/>RF verificado, metadata, PDF y caché E5"]
+      mirror["scrcpy opcional<br/>Proyección; no ejecuta el backend"]
+      subgraph docker["Docker Desktop"]
+        pg[("PostgreSQL pgvector<br/>Contenedor cuyielite-db-1<br/>Puerto host del piloto 5434")]
+        dbs["Bases independientes<br/>Piloto / RAG / Ensayo<br/>Volumen persistente"]
+        pg --- dbs
+      end
+      win --> sqlite
+      win <-->|HTTP JSON loopback| api
+      adb <-->|Loopback del portátil| api
+      scripts --> api
+      scripts --> pg
+      api <-->|SQL psycopg| pg
+      api --> files
+      mirror -.->|Solo proyección USB| adb
+    end
+    main <-->|HTTP a loopback del celular por USB| adb
+    lab <-->|HTTP por USB| adb
+    ensayo <-->|HTTP por USB al backend de Ensayo activo| adb

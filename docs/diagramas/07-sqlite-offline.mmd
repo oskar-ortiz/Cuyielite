@@ -1,0 +1,34 @@
+flowchart TB
+    ui["Ionic React<br/>Formularios, ficha, sync, conflictos y asistente"]
+    auth["auth.session + almacenamiento seguro<br/>Admin con vigencia offline: puede escribir<br/>Viewer: consulta; refresh cifrado fuera de SQLite"]
+    repo["Repositorios de Trabajo<br/>Transacción SQLite: dato + operación"]
+    subgraph sqlite["SQLite de Trabajo por instalación"]
+      business[("galpones, pozas, cuyes, partos,<br/>pesajes, eventos, parto_crias<br/>UUID TEXT, pesos TEXT, NULL conservado")]
+      outbox[("sync_outbox<br/>operation_id UNIQUE, local_seq PK,<br/>business_snapshot, base_anchor,<br/>predecessor_id, parent_create_id,<br/>state, frozen_request y result_json")]
+      state[("sync_record_state<br/>PK entity + record_id<br/>server_version, snapshot y cabeza local")]
+      inbox[("sync_inbox<br/>staged / applied / incomplete<br/>payload, referencias faltantes y versión")]
+      context[("sync_context<br/>dataset_id, device_id, scope_id<br/>cursor v1 + cursor_v2")]
+      categories[("categorias_animal<br/>Clase, calidad, motivos, faltantes,<br/>evidencia pendiente y procedencia")]
+      alerts[("alertas_derivadas<br/>Causa, fecha, vencimiento y estado")]
+      derived[("sync_derived_cursor<br/>Cursor propio de protocolo 3")]
+      meta[("meta<br/>Familia, versiones y checksums")]
+    end
+    demo[("SQLite Demostración<br/>Separada de Trabajo")]
+    runner["Coordinador de sincronización<br/>Replay, pull, push y pull"]
+    remote["API central<br/>v1 + v2 + feed derivado v3"]
+    ui --> auth
+    ui --> repo
+    repo --> business
+    repo --> outbox
+    outbox -.->|Asociación por entity y record_id| state
+    runner --> outbox
+    runner --> state
+    runner --> context
+    runner --> inbox
+    inbox -->|Aplicación con dependencias válidas| business
+    runner -->|Solo lectura desde servidor| categories
+    runner -->|Solo lectura desde servidor| alerts
+    runner --> derived
+    runner <-->|HTTP JSON| remote
+    ui -->|Cambio de modo| demo
+    meta -.-> business
