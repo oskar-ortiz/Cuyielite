@@ -1,0 +1,147 @@
+erDiagram
+    galpones {
+      uuid id PK
+      varchar nombre
+      varchar ubicacion
+      uuid scope_id FK
+      bigint server_version
+    }
+    pozas {
+      uuid id PK
+      uuid galpon_id FK
+      varchar codigo
+      varchar tipo
+      int capacidad_maxima
+      uuid scope_id FK
+      bigint server_version
+    }
+    cuyes {
+      uuid id PK
+      uuid poza_id FK "nullable"
+      uuid galpon_origen_id FK "nullable"
+      uuid padre_id FK "nullable"
+      uuid madre_id FK "nullable"
+      varchar codigo_identificacion "NOT NULL; no UNIQUE"
+      varchar sexo "nullable M o H"
+      date fecha_nacimiento
+      varchar color_codigo
+      varchar ojos_codigo
+      varchar pelaje_original
+      varchar estado
+      numeric ultimo_peso_g "derivado"
+      varchar categoria_ml "ELITE NORMAL DESCARTE"
+      varchar categoria_estado "DEFINITIVA HISTORICA"
+      varchar categoria_caracter "CONFIRMADO PROPUESTO"
+      jsonb categoria_motivos
+      jsonb categoria_faltantes
+      jsonb categoria_procedencia
+      varchar categoria_reglas_version
+      timestamptz categoria_evaluada_at
+      bigint categoria_server_version
+      uuid scope_id FK
+      bigint server_version
+    }
+    partos {
+      uuid id PK
+      uuid madre_id FK
+      date fecha_parto "nullable"
+      int numero_parto
+      int tamano_camada_nacida
+      int nacidos_vivos
+      int nacidos_muertos
+      uuid scope_id FK
+      bigint server_version
+    }
+    parto_crias {
+      uuid id PK
+      uuid parto_id FK
+      uuid cuy_id FK,UK
+      varchar rol
+      uuid scope_id FK
+      bigint server_version
+    }
+    pesajes {
+      uuid id PK
+      uuid cuy_id FK
+      date fecha_pesaje "nullable"
+      numeric peso_gramos "NUMERIC 8 2; seis enteros y dos decimales"
+      varchar etapa
+      uuid parto_id FK "nullable"
+      uuid evento_id FK "nullable; excluyente con parto"
+      uuid scope_id FK
+      bigint server_version
+    }
+    eventos {
+      uuid id PK
+      uuid cuy_id FK
+      varchar tipo "texto libre"
+      date fecha "nullable"
+      uuid macho_id FK "nullable"
+      uuid poza_origen_id FK "nullable"
+      uuid poza_destino_id FK "nullable"
+      varchar detalle
+      uuid scope_id FK
+      bigint server_version
+    }
+    mortalidad {
+      uuid id PK
+      uuid cuy_id FK
+      date fecha_deceso
+      varchar causa_presunta
+    }
+    alertas {
+      uuid id PK
+      uuid cuy_id FK
+      uuid scope_id FK
+      varchar tipo_alerta
+      varchar severidad
+      bool atendida
+      varchar regla_id
+      varchar causa_tipo
+      uuid causa_id "referencia logica"
+      date causa_fecha "nullable"
+      date fecha_limite "nullable"
+      varchar estado "activa obsoleta no_confirmada"
+      text motivo
+      varchar reglas_version
+      bigint server_version
+      bigint derived_sequence
+      timestamptz closed_at
+      varchar closed_reason
+    }
+    evidencias_evaluacion {
+      uuid id PK
+      uuid scope_id FK
+      uuid cuy_id FK
+      varchar campo
+      text valor
+      varchar origen
+      varchar estado "DECLARADA REVISADA RECHAZADA"
+      varchar archivo_huella
+      varchar hoja
+      int fila
+      varchar celda
+      varchar parser_version
+      varchar mapeo_version
+      uuid declarada_por FK
+      uuid revisada_por FK
+      timestamptz revisada_at
+      text nota
+      bigint server_version
+    }
+    galpones ||--o{ pozas : contiene
+    pozas |o--o{ cuyes : aloja
+    galpones |o--o{ cuyes : origen
+    cuyes |o--o{ cuyes : padre_o_madre
+    cuyes ||--o{ partos : madre
+    partos ||--o{ parto_crias : contiene
+    cuyes ||--o| parto_crias : cria_unica
+    cuyes ||--o{ pesajes : registra
+    partos |o--o{ pesajes : contexto
+    eventos |o--o{ pesajes : contexto
+    cuyes ||--o{ eventos : sujeto
+    cuyes |o--o{ eventos : macho
+    pozas |o--o{ eventos : origen_o_destino
+    cuyes ||--o{ mortalidad : deceso
+    cuyes ||--o{ alertas : recibe
+    cuyes ||--o{ evidencias_evaluacion : sustenta

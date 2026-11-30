@@ -56,6 +56,10 @@ Capacitor cubre Android y Windows se entrega con la plataforma adicional
 `@capawesome/capacitor-electron` sobre Electron.
 
 ## Estructura
+
+Los [diagramas de arquitectura y datos](docs/diagramas/README.md) incluyen
+fuentes Mermaid versionadas y enlaces a las figuras editables de Miro.
+
 ```
 client/   Ionic + React
 backend/  FastAPI
