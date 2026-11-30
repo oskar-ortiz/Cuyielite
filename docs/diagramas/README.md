@@ -20,6 +20,10 @@ Los `.mmd` son las fuentes versionadas; Miro es su presentación visual. Una
 captura exportada no sustituye la fuente. No se requiere iniciar Docker ni el
 backend para consultar estos archivos.
 
+Las imágenes JPEG que ya existían en esta carpeta se conservan como material
+histórico; no son exportaciones actualizadas de estas fuentes. En particular,
+`Secuencia3LWW.jpeg` no describe la resolución por versiones implementada.
+
 ## Arquitectura, cliente y sincronización
 
 | Figura | Fuente editable | Vista en Miro |
