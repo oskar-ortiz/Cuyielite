@@ -1,0 +1,49 @@
+flowchart TB
+    clients["Transportes nativos Windows / Android<br/>HTTP JSON"]
+    subgraph api["API Central · proceso FastAPI"]
+      dto["schemas/*<br/>DTO Pydantic y validación"]
+      authc["controllers/auth_api.py + auth.py<br/>Login, refresh, identidad y roles"]
+      syncc["controllers/sync.py, sync_v2.py, sync_v3.py<br/>Context, push y pull"]
+      evalc["controllers/evaluations.py<br/>Declarar, revisar, evaluar"]
+      mlc["controllers/ml.py + assistant.py<br/>Consulta informativa ML y RAG"]
+      gc["controllers/galpones.py + health.py<br/>Lecturas y estado"]
+      auths["services/auth.py<br/>Argon2id, JWT, rotación y revocación"]
+      syncs["services/sync.py + sync_v2.py<br/>Recibos, dependencias y versión optimista"]
+      derives["services/derived.py<br/>Descarga de categorías y alertas"]
+      evals["services/evaluation.py<br/>Evidencia, resultados y alertas"]
+      mls["services/ml.py<br/>Adaptadores, autorización de animal y DTO"]
+      pub["services/publication.py<br/>publicar_cambios en transacción del llamador"]
+      repos["repositories/* + database.py<br/>SQL, bloqueos y conexión psycopg"]
+      cursor["sync_cursor.py<br/>Cursores firmados por ámbito y protocolo"]
+    end
+    db[("PostgreSQL")]
+    rules["ml.prediccion + ml.rules<br/>Reglas y RF de apoyo"]
+    rag["rag.src.retrieve / generate<br/>E5, pgvector y respuesta con fuentes"]
+    clients --> dto
+    dto --> authc
+    dto --> syncc
+    dto --> evalc
+    dto --> mlc
+    dto --> gc
+    authc --> auths
+    syncc --> authc
+    evalc --> authc
+    mlc --> authc
+    syncc --> syncs
+    syncc --> derives
+    syncs --> pub
+    syncs --> cursor
+    derives --> cursor
+    evalc --> evals
+    evals --> pub
+    evals --> rules
+    mlc --> mls
+    mls --> rules
+    mls --> rag
+    auths --> repos
+    syncs --> repos
+    derives --> repos
+    evals --> repos
+    pub --> repos
+    gc --> repos
+    repos --> db

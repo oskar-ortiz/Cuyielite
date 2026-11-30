@@ -1,0 +1,14 @@
+flowchart LR
+    admin["Administrador del centro<br/>Registra, revisa evidencia y sincroniza"]
+    viewer["Usuario de consulta<br/>Consulta y sincroniza sin enviar cambios"]
+    asesor["Luis / instructores SENA<br/>Validan criterios y correspondencias"]
+    sys["CuyiElite<br/>Gestión productiva offline, sincronización,<br/>clasificación por reglas y asistente documental"]
+    excel["Registros Excel autorizados<br/>Fuentes privadas, fuera de Git"]
+    pdf["Manual autorizado PDF<br/>Corpus documental"]
+    revisor["Proceso de revisión ETL<br/>Decisiones humanas con evidencia"]
+    admin -->|Opera Windows y Android| sys
+    viewer -->|Solo consulta| sys
+    asesor -->|Validación de dominio| revisor
+    excel -->|Auditoría sin modificar originales| revisor
+    revisor -->|Manifiesto aceptado y promoción autorizada| sys
+    pdf -->|Extracción e indexación| sys

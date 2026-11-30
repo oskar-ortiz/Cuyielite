@@ -1,0 +1,32 @@
+flowchart TB
+    q["Edición local<br/>queued"]
+    dep{"Referencias locales<br/>pendientes de envío"}
+    prep["prepareOperation<br/>Congela payload permitido y base_version"]
+    send["Enviar prepared"]
+    result{"Resultado"}
+    network["Timeout o resultado desconocido<br/>Conservar frozen_request y operation_id"]
+    accepted["accepted<br/>Registrar snapshot y versión central"]
+    conflict["conflict / VERSION_CONFLICT<br/>Conservar central y cambio local"]
+    review["Revisar central frente a dispositivo<br/>Comprobar que versión y edición sigan vigentes"]
+    choice{"Decisión del administrador"}
+    central["Conservar versión central<br/>Aplicar central y descartar cadena revisada"]
+    retry["Reintentar cambio local<br/>Validar referencias y crear operation_id nuevo<br/>base_anchor de la versión revisada"]
+    rejected["rejected<br/>Mostrar código y conservar evidencia"]
+    dependency["DEPENDENCY_PENDING o REJECTED<br/>Resolver referencia; nuevo operation_id<br/>Reencadenar ediciones; esperar otro ciclo"]
+    q --> dep
+    dep -->|Sí| q
+    dep -->|No| prep
+    prep --> send
+    send --> result
+    result -->|Sin respuesta| network
+    network -->|Replay exacto| send
+    result -->|accepted| accepted
+    result -->|conflict| conflict
+    result -->|rejected| rejected
+    conflict --> review
+    review --> choice
+    choice -->|Central| central
+    choice -->|Local| retry
+    retry --> q
+    rejected -->|Dependencia| dependency
+    dependency --> q

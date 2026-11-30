@@ -1,0 +1,50 @@
+sequenceDiagram
+    autonumber
+    actor U as Administrador
+    participant L as SQLite y outbox
+    participant C as Coordinador cliente
+    participant A as API y autorización
+    participant P as PostgreSQL
+    U->>L: Guardar dato + operación queued en transacción
+    Note over L,C: UUID estable y edición local sin red
+    U->>C: Sincronizar
+    C->>A: GET context v1 y v2 + Bearer
+    A-->>C: Ámbito, dispositivo, entidades y límites
+    C->>L: Validar vínculo y capturar máximo local_seq
+    opt Solicitud prepared con resultado desconocido y admin
+      C->>A: Reenviar frozen_request idéntico
+      A->>P: Consultar recibo por ámbito, dispositivo, operation_id
+      P-->>A: Respuesta original si existe
+      A-->>C: Resultado idempotente
+    end
+    loop Pull previo v1 y v2 hasta checkpoint
+      C->>A: GET pull con cursor propio
+      A->>P: Leer snapshots entre after y through
+      A-->>C: items, next_cursor firmado, has_more
+      C->>L: Staging, aplicar o preservar edición pendiente, guardar cursor
+    end
+    opt Administrador con operaciones elegibles
+      C->>L: Resolver dependencias y congelar request prepared
+      C->>A: POST push v1 o v2
+      A->>P: Bloquear ámbito, comprobar recibo y base_version
+      alt Versión compatible y datos válidos
+        A->>P: Negocio + versión + historial + secuencia + recibo, COMMIT
+        A-->>C: accepted, changed true o false
+      else Versión distinta
+        A->>P: Guardar recibo VERSION_CONFLICT
+        A-->>C: conflict con snapshot central
+      else Validación o referencia pendiente
+        A-->>C: rejected con código y recibo
+      end
+      C->>L: Guardar resultado, conservar request original
+    end
+    loop Pull posterior v1 y v2 hasta checkpoint
+      C->>A: GET pull
+      A-->>C: Páginas con snapshots y cursores separados
+      C->>L: Aplicar cambios y guardar checkpoint
+    end
+    C->>A: GET /sync/v3/pull con cursor derivado
+    A-->>C: Categorías y alertas de solo lectura
+    C->>L: Aplicar feed derivado y su cursor
+    C-->>U: Enviados, recibidos, pendientes y conflictos
+    Note over C,A: Viewer omite push, conserva pendientes y sí descarga

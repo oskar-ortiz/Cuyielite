@@ -1,0 +1,28 @@
+flowchart TB
+    user["Admin / Consulta"]
+    subgraph devices["Dispositivos: persistencia independiente"]
+      win["App Windows<br/>Ionic React + Electron"]
+      sqw[("SQLite Windows<br/>Dominio, outbox, inbox y cursores")]
+      andr["App Android<br/>Ionic React + Capacitor"]
+      sqa[("SQLite Android<br/>Dominio, outbox, inbox y cursores")]
+      secure["Almacenamiento seguro por instalación<br/>Keystore Android / safeStorage Electron<br/>Refresh cifrado; access en memoria"]
+      win <-->|SQL local| sqw
+      andr <-->|SQL local| sqa
+      win --> secure
+      andr --> secure
+    end
+    api["API central<br/>Python FastAPI + Uvicorn<br/>Auth, sync v1/v2/v3, evaluaciones, ML y RAG"]
+    db[("PostgreSQL<br/>Dominio, auth, importación,<br/>historial y recibos")]
+    ragdb[("PostgreSQL + pgvector<br/>RAG_DATABASE_URL<br/>embeddings_sena VECTOR 768")]
+    etl["CLI ETL Python<br/>tools/lope_import<br/>Auditar, revisar, manifestar, promover"]
+    model["Artefacto RF + metadata<br/>Archivo privado verificado por SHA-256"]
+    ollama["Ollama opcional<br/>LLM local; respaldo extractivo"]
+    user --> win
+    user --> andr
+    win <-->|HTTP JSON + Bearer JWT| api
+    andr <-->|HTTP JSON + Bearer JWT; USB en piloto| api
+    api <-->|psycopg / SQL| db
+    api -->|Carga verificada, inferencia dentro del proceso| model
+    api <-->|Recuperación por similitud coseno| ragdb
+    api -.->|Solo con LLM_PROVIDER=ollama| ollama
+    etl -->|Misma transacción de dominio y publicación| db

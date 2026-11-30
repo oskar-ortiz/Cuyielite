@@ -1,0 +1,38 @@
+sequenceDiagram
+    autonumber
+    actor U as Admin o Consulta
+    participant C as App Windows o Android
+    participant S as Keystore o safeStorage
+    participant A as Auth API
+    participant D as PostgreSQL
+    U->>C: Usuario y contraseña
+    C->>A: POST /auth/login + device_id estable
+    A->>D: Rate limit, usuario, hash Argon2id y dispositivo
+    A->>A: Validar ámbito, estado y rol
+    A->>D: Crear sesión, guardar hash refresh y familia
+    A-->>C: Access JWT, refresh opaco e identidad
+    C->>C: Access solo en memoria, vigencia offline 7 días
+    C->>S: Guardar sesión y refresh cifrados
+    C->>A: Petición Bearer
+    A->>D: Validar usuario, sesión, dispositivo y auth_version
+    alt viewer intenta escritura
+      A-->>C: 403, el cliente también bloquea escritura
+    else Permiso válido
+      A-->>C: Resultado autorizado por ámbito
+    end
+    opt Access vencido o app reabierta
+      C->>S: Recuperar sesión cifrada
+      C->>A: POST /auth/refresh
+      A->>D: Validar y rotar refresh, revocar anterior
+      A-->>C: Nuevo access y refresh
+      C->>S: Reemplazar refresh cifrado
+    end
+    opt Sin red
+      C->>C: Leer SQLite, admin escribe dentro de vigencia offline
+      Note over C,S: Tras vencer vigencia, consulta local continúa y escritura se bloquea
+    end
+    opt Logout o cambio de cuenta
+      C->>A: Revocar refresh si hay conexión
+      C->>S: Borrar sesión local segura
+      Note over C,D: Se conservan device_id, ámbito, datos, cursores y outbox
+    end
