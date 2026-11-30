@@ -1,0 +1,39 @@
+flowchart TB
+    declare["Admin declara evidencia<br/>Campo, valor y procedencia"]
+    saved["evidencias_evaluacion<br/>DECLARADA; versión propia"]
+    review["Admin autenticado revisa evidencia<br/>REVISADA o RECHAZADA; auditoría"]
+    req["POST evaluación candidata o reproductora<br/>Versiones revisadas de animal, partos y evidencia"]
+    stale{"Datos cambiaron desde la revisión"}
+    err["409 EVALUACION_OBSOLETA<br/>Recargar y volver a revisar"]
+    decision["Evaluar reglas y fundamentos estructurados<br/>Separar CONFIRMADO de PROPUESTO"]
+    state{"Resultado evaluable"}
+    partial["DATOS_INSUFICIENTES, EVIDENCIA_NO_VALIDADA<br/>o PROVISIONAL REVISAR / PROPUESTA<br/>No reemplaza categoría; previa pasa HISTORICA"]
+    official["DEFINITIVA con evidencia válida<br/>Persistir clase de reglas y procedencia<br/>Publicar dominio solo si cambia categoria_ml"]
+    cause{"Fundamento confirmado de descarte"}
+    none["Sin alerta nueva<br/>Resultado parcial no cierra alertas silenciosamente"]
+    fourth["Cuarto parto confirmado<br/>Identificar el parto causante"]
+    date{"Fecha de ese parto validada"}
+    timed["Causa = parto; límite = fecha +20 días"]
+    undated["Causa = parto; fecha y límite NULL<br/>UI: fecha pendiente de validar"]
+    atomic["Transacción única<br/>Categoría, publicación y feed derivado<br/>Alerta activa única; cerrar causas invalidadas como obsoletas"]
+    feed["GET /sync/v3/pull<br/>Ficha de animal: calidad, motivos y alertas"]
+    declare --> saved
+    saved --> review
+    review --> req
+    req --> stale
+    stale -->|Sí| err
+    stale -->|No| decision
+    decision --> state
+    state -->|No| partial
+    state -->|Sí| official
+    partial --> none
+    partial -->|Publicar estado derivado| feed
+    official --> cause
+    cause -->|No| atomic
+    cause -->|Sí| fourth
+    fourth --> date
+    date -->|Sí| timed
+    date -->|No| undated
+    timed --> atomic
+    undated --> atomic
+    atomic --> feed

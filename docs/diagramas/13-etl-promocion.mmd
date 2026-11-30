@@ -1,0 +1,36 @@
+flowchart TB
+    raw["Excel autorizados privados<br/>Inventario SHA-256 antes y después"]
+    audit["Auditar, adaptar y conciliar<br/>Fuentes intactas; NULL y errores visibles"]
+    review["Propuestas y correspondencias<br/>Revisor de dominio decide con evidencia"]
+    gate{"Decisión"}
+    pending["PENDIENTE, AMBIGUO o RECHAZADO<br/>No se publica"]
+    accepted["ACEPTADO<br/>UUID estable, revisor, evidencia y campos completos"]
+    decisions["lope_import_review_decisions/v1"]
+    manifest["lope_promocion/v1<br/>lote_id; huella + parser_version + mapeo_version<br/>before, after y expected_version"]
+    prereq["Validar ámbito autorizado, decisiones,<br/>destino y contrato; respaldo restaurable"]
+    dry["Dry-run real del orquestador<br/>Transacción force_rollback; revisar conteos"]
+    authorize{"Revisión y autorización concreta"}
+    halt["Detener sin promoción"]
+    transaction["BEGIN: promover manifiesto<br/>Bloquear lote y ámbito<br/>Escribir negocio; releer after<br/>publicar_cambios en la MISMA conexión<br/>Actualizar correspondencias y estado del lote"]
+    success{"Todo válido"}
+    rollback["ROLLBACK total<br/>Dominio, versiones, secuencia y lote"]
+    commit["COMMIT<br/>Cambios publicados y lote aplicado"]
+    replay["Replay: mismo lote_id, tupla y ámbito<br/>Sin duplicar datos ni historial"]
+    pull["Cliente descarga por pull v2<br/>Entidad y referencias validadas"]
+    raw --> audit
+    audit --> review
+    review --> gate
+    gate -->|No aceptada| pending
+    gate -->|Aceptada| accepted
+    accepted --> decisions
+    decisions --> manifest
+    manifest --> prereq
+    prereq --> dry
+    dry --> authorize
+    authorize -->|No| halt
+    authorize -->|Sí| transaction
+    transaction --> success
+    success -->|No| rollback
+    success -->|Sí| commit
+    commit --> replay
+    commit --> pull
