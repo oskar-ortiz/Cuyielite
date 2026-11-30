@@ -1,0 +1,99 @@
+erDiagram
+    sync_scopes {
+      uuid id PK
+      varchar name
+      bigint last_sequence
+      bigint derived_sequence
+      timestamptz created_at
+      timestamptz updated_at
+    }
+    sync_devices {
+      uuid id PK
+      uuid scope_id FK
+      varchar token_hash
+      varchar status
+      bigint auth_version
+      varchar platform
+      varchar name
+      timestamptz revoked_at
+      timestamptz last_seen_at
+    }
+    app_users {
+      uuid id PK
+      varchar username UK
+      text password_hash
+      varchar role "admin o viewer"
+      uuid scope_id FK
+      varchar status
+      bigint auth_version
+      bool must_change_password
+      timestamptz last_login_at
+    }
+    auth_sessions {
+      uuid id PK
+      uuid user_id FK
+      uuid device_id FK
+      uuid scope_id FK
+      char refresh_hash UK
+      uuid family_id
+      timestamptz expires_at
+      timestamptz revoked_at
+      uuid replaced_by "sin FK"
+      timestamptz reuse_grace_until
+      timestamptz last_used_at
+    }
+    sync_changes {
+      uuid scope_id PK,FK
+      bigint sequence PK
+      varchar entity
+      uuid record_id "polimorfico"
+      bigint record_version
+      jsonb snapshot
+      timestamptz committed_at
+    }
+    sync_receipts {
+      uuid scope_id PK,FK
+      uuid device_id PK "sin FK"
+      uuid operation_id PK
+      varchar request_hash
+      jsonb response
+      timestamptz created_at
+    }
+    sync_derived_changes {
+      uuid scope_id PK,FK
+      bigint sequence PK
+      varchar entity "categoria o alerta"
+      uuid record_id "polimorfico"
+      bigint record_version
+      jsonb snapshot
+      timestamptz committed_at
+    }
+    auth_audit {
+      bigint id PK
+      varchar event
+      uuid user_id "sin FK"
+      uuid device_id "sin FK"
+      uuid scope_id "sin FK"
+      text ip
+      jsonb detail
+      timestamptz created_at
+    }
+    auth_login_attempts {
+      text attempt_key PK
+      timestamptz window_start
+      int attempt_count
+      timestamptz blocked_until
+    }
+    schema_migrations {
+      text id PK
+      text checksum
+      timestamptz applied_at
+    }
+    sync_scopes ||--o{ sync_devices : autoriza
+    sync_scopes ||--o{ app_users : contiene
+    sync_scopes ||--o{ auth_sessions : limita
+    app_users ||--o{ auth_sessions : inicia
+    sync_devices ||--o{ auth_sessions : instalacion_compartida
+    sync_scopes ||--o{ sync_changes : historial_dominio
+    sync_scopes ||--o{ sync_receipts : idempotencia
+    sync_scopes ||--o{ sync_derived_changes : historial_derivado

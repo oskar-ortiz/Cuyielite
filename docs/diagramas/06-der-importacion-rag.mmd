@@ -1,0 +1,53 @@
+erDiagram
+    sync_scopes {
+      uuid id PK
+      varchar name
+    }
+    importacion_origenes {
+      uuid id PK
+      varchar huella_archivo
+      varchar origen_hoja
+      varchar origen_celda
+      int origen_fila
+      varchar origen_rol
+      varchar entidad_tipo
+      timestamptz created_at
+    }
+    importacion_lotes {
+      uuid id PK
+      uuid scope_id FK "nullable en DDL; obligatorio al promover"
+      varchar huella_archivo
+      varchar parser_version
+      varchar mapeo_version
+      varchar estado
+      timestamptz created_at
+      timestamptz aplicado_at
+    }
+    importacion_correspondencias {
+      uuid id PK
+      uuid origen_id FK
+      uuid lote_id FK
+      uuid entidad_id "UUID de dominio; sin FK"
+      varchar estado
+      varchar motivo
+      varchar evidencia
+      varchar revisor
+      timestamptz accepted_at
+      timestamptz rejected_at
+      varchar parser_version
+      varchar mapeo_version
+      timestamptz created_at
+    }
+    embeddings_sena {
+      uuid id PK
+      varchar documento_fuente
+      text contenido_chunk
+      int pagina "fisica mayor que cero"
+      varchar seccion
+      varchar fragment_hash UK
+      vector embedding "768 dimensiones"
+      timestamptz created_at
+    }
+    sync_scopes |o--o{ importacion_lotes : ambito
+    importacion_lotes ||--o{ importacion_correspondencias : agrupa
+    importacion_origenes ||--o{ importacion_correspondencias : identifica
