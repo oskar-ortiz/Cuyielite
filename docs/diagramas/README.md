@@ -20,6 +20,10 @@ Los `.mmd` son las fuentes versionadas; Miro es su presentación visual. Una
 captura exportada no sustituye la fuente. No se requiere iniciar Docker ni el
 backend para consultar estos archivos.
 
+Las imágenes JPEG que ya existían en esta carpeta se conservan como material
+histórico; no son exportaciones actualizadas de estas fuentes. En particular,
+`Secuencia3LWW.jpeg` no describe la resolución por versiones implementada.
+
 ## Arquitectura, cliente y sincronización
 
 | Figura | Fuente editable | Vista en Miro |
@@ -102,6 +106,66 @@ diccionario exhaustivo de todas las columnas técnicas y timestamps repetidos.
 - Categorías y alertas usan `sync_derived_changes` y un contador propio.
   `schema_migrations` registra checksums del runner. El catálogo operativo local
   del corpus no se dibuja como tabla creada por las migraciones versionadas.
+
+## IA, evaluación y carga revisada
+
+| Figura | Fuente editable | Vista en Miro |
+|---|---|---|
+| 10. Inferencia: reglas y RF | [Mermaid](10-inferencia-ml-rf.mmd) | [Abrir](https://miro.com/app/board/uXjVEICZgzA=/?moveToWidget=3458764691937466885) |
+| 11. Evidencia, categoría oficial y alertas | [Mermaid](11-evaluacion-oficial-alertas.mmd) | [Abrir](https://miro.com/app/board/uXjVEICZgzA=/?moveToWidget=3458764691937466887) |
+| 12. Arquitectura RAG | [Mermaid](12-arquitectura-rag.mmd) | [Abrir](https://miro.com/app/board/uXjVEICZgzA=/?moveToWidget=3458764691937466886) |
+| 13. ETL y promoción transaccional | [Mermaid](13-etl-promocion.mmd) | [Abrir](https://miro.com/app/board/uXjVEICZgzA=/?moveToWidget=3458764691937500967) |
+| 16. Entrenamiento y validación RF | [Mermaid](16-entrenamiento-validacion-rf.mmd) | [Abrir](https://miro.com/app/board/uXjVEICZgzA=/?moveToWidget=3458764691937644002) |
+
+### Clasificación y evaluación
+
+Las [reglas](../../ml/rules/criterios.py) determinan la clase. El RF es apoyo
+separado; el [cargador](../../ml/model/artifact.py) comprueba SHA-256 antes de
+deserializar. Sin modelo configurado, las reglas siguen disponibles. La consulta
+informativa de [ML](../../backend/app/controllers/ml.py) no persiste categoría
+ni genera alertas.
+
+La [evaluación oficial](../../backend/app/services/evaluation.py) es una acción
+autorizada con evidencia revisada y control de versiones. Dos abortos producen
+resultado provisional, sin categoría oficial ni alerta nueva. El cuarto parto
+es un fundamento confirmado independiente; sin fecha validada, causa y límite
+de fecha no se inventan y la alerta permanece sin vencimiento. Una categoría
+previa puede conservarse como histórica. Ninguna recomendación ejecuta descarte.
+
+El [entrenamiento](../../ml/model/train.py) y la
+[evaluación agrupada](../../ml/model/evaluate.py) ocurren fuera de la API. La
+[metadata reconciliada](../../ml/models/metadata.json) registra 2.256 filas
+leídas, 805 usadas y 275 grupos por código crudo de madre. Las etiquetas vienen
+de reglas; sin identidad global reconciliada no se acredita deduplicación entre
+archivos ni separación por animal. No se afirma validación experta independiente.
+
+### RAG
+
+El pipeline [extrae](../../rag/src/extract.py) y
+[fragmenta](../../rag/src/chunk.py) el PDF autorizado, conserva página física y
+genera embeddings E5 de 768 dimensiones. La
+[recuperación](../../rag/src/retrieve.py) usa similitud coseno, umbral por defecto
+`0.807566308073` y `top_k=5` por defecto. El
+[embedder](../../rag/src/embed.py) se comparte por proceso y modelo.
+
+La [generación](../../rag/src/generate.py) es extractiva con `LLM_PROVIDER=none`;
+Ollama es opcional y tiene respaldo extractivo ante fallos. El contrato público
+del asistente sigue siendo `{respuesta, fuentes}`. Una cita no acredita por sí
+sola pertinencia; B8 y los límites documentados no se representan como resueltos.
+
+### ETL
+
+El flujo de [decisiones](../../tools/lope_import/decisions.py),
+[manifiesto](../../tools/lope_import/manifest.py) y
+[promoción](../../tools/lope_import/promote.py) admite solo correspondencias
+aceptadas con identidad, revisor y evidencia. El dry-run revierte su transacción.
+La promoción autorizada escribe negocio e invoca
+[`publicar_cambios`](../../backend/app/services/publication.py) en la misma
+conexión, sin un segundo publicador. Un fallo revierte dominio y metadatos.
+
+La [matriz canónica](../verificaciones/matriz-carga-real-lope.md) sigue definiendo
+los requisitos de carga real. Un flujo implementado o un ensayo sintético no
+equivalen a aceptar correspondencias reales ni autorizar una promoción concreta.
 
 ## Alcance y comprobaciones
 

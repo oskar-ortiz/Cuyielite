@@ -1,0 +1,26 @@
+flowchart TB
+    excel["Excel autorizados<br/>Fuentes privadas"]
+    etl["ml.etl extract / transform<br/>Normalización y clasificación por reglas"]
+    labels["Dataset de candidatas<br/>Etiquetas ELITE y NORMAL derivadas de reglas<br/>Registrar exclusiones y trazabilidad agregada"]
+    groups["Construir grupos por MADRE No.<br/>Código crudo; limitaciones de identidad explícitas"]
+    exp["Experimentos A y B<br/>B usa NUPAR madre, TCNV, nacimiento y ojos"]
+    outer["Validación externa<br/>StratifiedGroupKFold: 5 folds"]
+    inner["Dentro de cada fold<br/>GridSearchCV + StratifiedGroupKFold: 3 folds"]
+    pipe["Pipeline ajustado solo con entrenamiento<br/>Imputación numérica mediana<br/>Categórica moda + OneHotEncoder<br/>RandomForest class_weight balanced"]
+    metrics["Evaluar en fold externo reservado<br/>F1 ELITE, precisión, recall y baselines"]
+    final["Ajuste final B con búsqueda agrupada<br/>Obtener pipeline desplegable"]
+    bundle["Guardar artefacto privado joblib<br/>Metadata, entorno, informe y SHA-256"]
+    verify["Servicio verifica hash antes de cargar<br/>RF siempre como apoyo de las reglas"]
+    expert["Validación experta independiente<br/>Guía y plantilla; no inferir que está completada"]
+    excel --> etl
+    etl --> labels
+    labels --> groups
+    groups --> exp
+    exp --> outer
+    outer --> inner
+    inner --> pipe
+    pipe --> metrics
+    metrics --> final
+    final --> bundle
+    bundle --> verify
+    verify -.->|Revisión futura o resultados registrados aparte| expert

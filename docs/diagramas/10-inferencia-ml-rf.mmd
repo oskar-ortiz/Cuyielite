@@ -1,0 +1,39 @@
+flowchart TB
+    ui["Ficha animal → Predicciones<br/>Datos centrales de identidad + valores solicitados"]
+    api["POST /ml/predict/candidata o /hembra<br/>Bearer; animal dentro del ámbito"]
+    applicable{"Hembra y estado aplicable"}
+    no["Rechazo de aplicabilidad<br/>Sin predicción oficial inventada"]
+    type{"Etapa consultada"}
+    cand["predecir_candidata<br/>NUPAR madre, TCNV, nacimiento, ojos,<br/>destete, días y peso de monta"]
+    rules["Reglas deterministas<br/>NUPAR 2 o 3; TCNV 3 o 4; nacimiento ≥135 g;<br/>ojos negros; destete ≥2 veces nacimiento;<br/>destete 15 días; monta 900–1000 g"]
+    quality["Salida de reglas<br/>ELITE o NORMAL; motivos y estado_calidad<br/>Faltantes: NORMAL + REVISAR"]
+    rfconfig{"Artefacto RF configurado"}
+    verify["Comprobar SHA-256 con metadata<br/>Antes de joblib.load"]
+    hash{"Hash válido"}
+    error["Error controlado de artefacto<br/>No deserializar hash incorrecto"]
+    features{"Entradas RF disponibles"}
+    rf["Pipeline: preprocessor + RandomForest<br/>nupar_madre, tcnv, peso_nacimiento_g, ojos"]
+    support["apoyo_modelo<br/>Clase y probabilidades ELITE / NORMAL"]
+    nullmodel["apoyo_modelo = null<br/>Las reglas siguen funcionando"]
+    hembra["predecir_hembra<br/>Historial reproductivo y criterios<br/>Cuarto parto independiente; dos abortos propuestos"]
+    dto["Validar salida y mostrar DTO<br/>Reglas principales; RF separado<br/>Sin persistir categoría ni alertas"]
+    ui --> api
+    api --> applicable
+    applicable -->|No| no
+    applicable -->|Sí| type
+    type -->|Candidata| cand
+    cand --> rules
+    rules --> quality
+    quality --> rfconfig
+    rfconfig -->|No| nullmodel
+    rfconfig -->|Sí| verify
+    verify --> hash
+    hash -->|No| error
+    hash -->|Sí| features
+    features -->|No| nullmodel
+    features -->|Sí| rf
+    rf --> support
+    type -->|Reproductora| hembra
+    support --> dto
+    nullmodel --> dto
+    hembra --> dto

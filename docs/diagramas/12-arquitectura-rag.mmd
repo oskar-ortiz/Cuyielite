@@ -1,0 +1,41 @@
+flowchart TB
+    subgraph ingest["Preparación del corpus autorizado"]
+      pdf["PDF + SHA-256 y procedencia"]
+      extract["extract.py<br/>Páginas físicas; normalización solo para perfil PDF autorizado"]
+      chunk["chunk_pages<br/>Objetivo 400 unidades por split de palabras<br/>Solapamiento 15%; conserva página"]
+      ep["E5 multilingual-e5-base<br/>Prefijo passage: ; vectores normalizados de 768"]
+      idx["index_chunks<br/>fragment_hash único; upsert<br/>Reemplazo autorizado en transacción"]
+      vector[("embeddings_sena<br/>Texto, documento, página, sección,<br/>fragment_hash y VECTOR 768; índice HNSW")]
+      pdf --> extract
+      extract --> chunk
+      chunk --> ep
+      ep --> idx
+      idx --> vector
+    end
+    subgraph query["Consulta desde Windows / Android"]
+      ui["Asistente: pregunta y top_k<br/>UI permite 3, 5 o 10; predeterminado 5"]
+      api["POST /assistant/query<br/>Sesión Bearer autorizada"]
+      eq["E5 compartido por proceso<br/>Prefijo query: ; 768 dimensiones"]
+      retrieve["retrieve<br/>Similitud = 1 menos distancia coseno<br/>Umbral por defecto 0.807566308073<br/>ORDER BY distancia; LIMIT top_k"]
+      hit{"Hay fragmentos sobre el umbral"}
+      abstain["Abstención<br/>Fuentes vacías"]
+      provider{"LLM_PROVIDER"}
+      select["none: selector extractivo genérico<br/>Fragmentos y citas por documento/página"]
+      llm["ollama: /api/chat<br/>Contexto recuperado y citas numeradas<br/>Modelo configurable"]
+      valid["Validar citas de la respuesta<br/>Conservar solo índices existentes"]
+      result["DTO público: respuesta + fuentes<br/>Mostrar sin mezclar consultas"]
+      ui --> api
+      api --> eq
+      eq --> retrieve
+      vector -->|Texto y similitud| retrieve
+      retrieve --> hit
+      hit -->|No| abstain
+      hit -->|Sí| provider
+      provider -->|none| select
+      provider -->|ollama| llm
+      llm --> valid
+      llm -->|Fallo o respuesta inválida| select
+      valid --> result
+      select --> result
+      abstain --> result
+    end
